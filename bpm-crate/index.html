@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BPM Crate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working DJ tool, record-shop direct, no fuss.
+   IDEA: a turntable deck with a crate box beside it.
+   PICTURE: a spinning record whose centre label carries the BPM.
+   COLOUR and TYPE: vinyl black deck band, warm white ground, label orange accent, cobalt support; Archivo wide + Inter.
+   LAYOUT: deck band (platter + controls) on top, identify + save card, then the crate table. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f2f0eb,#0e0e0f);--ink:light-dark(#151515,#ecebe7);--mute:light-dark(#5d5b56,#a3a19b);
+--card:light-dark(#ffffff,#18181a);--line:light-dark(#dcd9d2,#2c2c2f);
+--deck:#141415;--deck2:#202022;--dink:#efeee9;--dmute:#a09f9a;
+--acc:#ff5a36;--acc2:light-dark(#2448c9,#7e9bff);--ok:light-dark(#1d7a3c,#5fd38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Archivo,Inter,sans-serif;font-stretch:112%}
+h1{font-size:clamp(26px,3.4vw,36px);line-height:1.05;margin:0;font-weight:850}
+h2{font-size:22px;margin:0 0 4px;font-weight:800}
+p{margin:0}.mute{color:var(--mute)}.small{font-size:13.5px}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.deck{background:var(--deck);color:var(--dink)}
+.deck .mute{color:var(--dmute)}
+.top{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.plat{position:relative;container-type:inline-size;aspect-ratio:1;max-width:460px;width:100%;margin:0 auto}
+.plat svg{position:absolute;inset:0;width:100%;height:100%}
+#rec{transform-origin:200px 200px}
+.spin #rec{animation:rot 1.8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin #rec{animation:none}}
+.ro{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;color:#1a0d08}
+.ro .num{font-size:clamp(28px,10.5cqw,52px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.ro .lab{font-size:clamp(11px,2.8cqw,13px);font-weight:600;margin:4px auto 0;max-width:9.5em;line-height:1.25}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:14px;min-height:44px}
+.chip{border:1px solid #3a3a3d;background:var(--deck2);color:var(--dink);border-radius:999px;padding:8px 14px;font:600 14px Inter,sans-serif;cursor:pointer;min-height:40px}
+.chip:hover{border-color:var(--acc)}
+.conf{font-size:13.5px;padding:6px 10px;border-radius:6px;background:var(--deck2)}
+.panel{display:grid;gap:14px}
+.box{background:var(--deck2);border:1px solid #2e2e31;border-radius:12px;padding:16px}
+.box h3{margin:0 0 6px;font-size:15px;font-weight:700}
+.drop{display:block;border:2px dashed #4a4a4e;border-radius:10px;padding:18px;text-align:center;cursor:pointer;transition:border-color .15s}
+.drop:hover,.drop.over{border-color:var(--acc)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:0;cursor:pointer;background:var(--acc);color:#1a0d08}
+button.ghost{background:transparent;color:inherit;border:1px solid currentColor;opacity:.9}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+#tap{flex:1 1 140px;min-height:64px;font-size:19px;font-family:Archivo,sans-serif;font-stretch:115%;font-weight:800;background:var(--dink);color:var(--deck)}
+#tap:active{background:var(--acc)}
+label.f{display:grid;gap:4px;font-size:13.5px;font-weight:600}
+input,select,textarea{font:16px Inter,sans-serif;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;width:100%}
+.deck input,.deck select{background:#111;border-color:#3a3a3d;color:var(--dink)}
+.fig{position:relative;height:110px;margin-top:10px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.prog{height:6px;background:#333;border-radius:3px;overflow:hidden;margin-top:10px;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px)}
+.two{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px}
+.shot{aspect-ratio:1;border-radius:10px;border:2px dashed var(--line);display:grid;place-items:center;text-align:center;padding:14px;cursor:pointer;overflow:hidden;position:relative;background:light-dark(#f7f6f2,#121214)}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.form .wide{grid-column:1/-1}
+.tracks{display:flex;flex-wrap:wrap;gap:6px}
+.tracks button{background:light-dark(#eef1fb,#1e2338);color:var(--acc2);font-size:13.5px;min-height:36px;padding:6px 10px}
+.note{font-size:13.5px;padding:10px 12px;border-radius:8px;background:light-dark(#fff3ee,#2a1a14);color:light-dark(#7a2a12,#ffb59e)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.b{text-align:right;font-family:Archivo,sans-serif;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+th.b{text-align:right}
+td.act{white-space:nowrap;text-align:right}td.act button{min-height:36px;padding:6px 10px;font-size:13.5px}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+pre,.scroll{overflow-x:auto}
+@media(max-width:860px){.grid,.two{grid-template-columns:minmax(0,1fr)}.plat{max-width:380px}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);font-size:13px;font-weight:600;font-family:Inter,sans-serif}.stack td:empty{display:none}.stack td.act{text-align:start}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band deck"><div class="wrap">
+  <div class="top">
+    <div><h1>BPM Crate</h1><p class="mute">Measure a record's tempo, identify it from its label, keep it in your crate.</p></div>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="plat" id="plat">
+        <svg viewBox="0 0 400 400" aria-hidden="true">
+          <defs>
+            <radialGradient id="vg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#2a2a2c"/><stop offset="1" stop-color="#0b0b0c"/></radialGradient>
+            <linearGradient id="sh" x1="0" y1="0" x2="1" y2="1"><stop offset=".25" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".09"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          </defs>
+          <circle cx="200" cy="200" r="198" fill="#2b2b2e"/>
+          <g id="rec">
+            <circle cx="200" cy="200" r="190" fill="url(#vg)"/>
+            <g id="grooves" fill="none" stroke="#000" stroke-opacity=".55"></g>
+            <circle cx="200" cy="200" r="80" fill="var(--acc)"/>
+            <circle cx="200" cy="200" r="74" fill="none" stroke="#1a0d08" stroke-opacity=".25" stroke-dasharray="2 5"/>
+            <path d="M200 132 a68 68 0 0 1 60 36" fill="none" stroke="#1a0d08" stroke-opacity=".35" stroke-width="3"/>
+          </g>
+          <circle cx="200" cy="200" r="190" fill="url(#sh)"/>
+        </svg>
+        <div class="ro"><div class="num" id="bpm">—</div><div class="lab" id="src">Drop audio, tap, or listen</div></div>
+      </div>
+      <div class="meta" id="meta"></div>
+      <div class="fig" id="figw" hidden><svg id="fig"></svg></div>
+      <p class="small mute" id="figcap" hidden>Tempo across the recording. A flat line means a steady beat; drift shows a live drummer or a wandering pitch control.</p>
+    </div>
+
+    <div class="panel">
+      <div class="box">
+        <h3>Measure from audio</h3>
+        <label class="drop" id="drop"><input type="file" id="aud" accept="audio/*,video/*,.m4a,.mp3,.wav,.aiff,.flac,.ogg">
+          <strong>Drop a track or voice memo</strong><br><span class="small mute">Record 20–60 s of the record playing on your phone, or drop a digital file.</span></label>
+        <div class="prog" id="prog"><i></i></div>
+      </div>
+      <div class="box">
+        <h3>Tap along</h3>
+        <div class="row"><button id="tap">Tap</button><button class="ghost" id="tapr">Reset</button></div>
+        <p class="small mute" id="tapinfo" style="margin-top:8px">Tap on the kick, or press the space bar. 8+ taps for a solid reading.</p>
+      </div>
+      <div class="box">
+        <h3>Listen live</h3>
+        <div class="row"><button id="live" class="ghost">Start listening</button></div>
+        <p class="small mute" id="liveinfo" style="margin-top:8px">Uses your microphone to follow the beat in real time.</p>
+      </div>
+      <div class="row">
+        <label class="f" style="flex:1 1 150px">Tempo range
+          <select id="range"><option value="85,175">85–175 (house, techno, DnB, hip-hop)</option><option value="70,140">70–140 (downtempo, disco)</option><option value="100,200">100–200 (jungle, footwork, hardcore)</option></select></label>
+        <label class="f" style="flex:1 1 120px">Pitch fader %
+          <input type="number" id="pitch" value="0" step="0.1" min="-50" max="50" inputmode="decimal"></label>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap card">
+  <h2 id="formh">Identify and save</h2>
+  <p class="mute small" style="margin-bottom:16px">Snap the centre label or the sleeve and Claude reads it. Check what it fills in before saving.</p>
+  <div class="two">
+    <div>
+      <label class="shot" id="shot"><input type="file" id="img" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px">
+        <span><strong>Photo of label or cover</strong><br><span class="small mute">Tap to take or choose a photo</span></span></label>
+      <div class="row" style="margin-top:10px"><button id="idb" disabled>Identify record</button></div>
+      <p class="small mute" id="idinfo" style="margin-top:8px"></p>
+    </div>
+    <form id="form">
+      <div class="form">
+        <label class="f">Artist<input id="f_artist" autocomplete="off"></label>
+        <label class="f">Release title<input id="f_title" autocomplete="off"></label>
+        <label class="f">Track / side<input id="f_track" placeholder="A1 Track name" autocomplete="off"></label>
+        <label class="f">BPM<input id="f_bpm" type="number" step="0.1" min="30" max="300" inputmode="decimal"></label>
+        <label class="f">Label<input id="f_label" autocomplete="off"></label>
+        <label class="f">Cat. no.<input id="f_cat" autocomplete="off"></label>
+        <label class="f">Year<input id="f_year" inputmode="numeric" autocomplete="off"></label>
+        <label class="f">Key<input id="f_key" placeholder="8A, Fm…" autocomplete="off"></label>
+        <div class="wide" id="trw" hidden><div class="small mute" style="margin-bottom:6px">Tracks Claude found — pick the one you measured:</div><div class="tracks" id="tracks"></div></div>
+        <label class="f wide">Notes<input id="f_notes" placeholder="Pressing, condition, where it works in a set…" autocomplete="off"></label>
+      </div>
+      <div class="row" style="margin-top:14px"><button type="submit" id="save">Save to crate</button><button type="button" class="ghost" id="clear">Clear</button><span class="small mute" id="saveinfo"></span></div>
+    </form>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap card">
+  <div class="top" style="margin-bottom:12px">
+    <div><h2>Your crate <span class="mute" id="count" style="font-size:16px;font-weight:600"></span></h2><p class="small mute" id="store">Loading…</p></div>
+    <div class="row"><button class="ghost" id="exp">Export CSV</button></div>
+  </div>
+  <div class="row" style="margin-bottom:10px">
+    <label class="f" style="flex:2 1 200px">Search<input id="q" placeholder="Artist, title, label…" autocomplete="off"></label>
+    <label class="f" style="flex:1 1 130px">Mixes with BPM<input id="near" type="number" step="0.1" placeholder="e.g. 124" inputmode="decimal"></label>
+    <label class="f" style="flex:1 1 150px">Sort<select id="sort"><option value="new">Recently added</option><option value="bpm">BPM, slow first</option><option value="bpmd">BPM, fast first</option><option value="artist">Artist A–Z</option></select></label>
+  </div>
+  <div id="list"></div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let g='';for(let r=86;r<188;r+=3.2)g+=`<circle cx="200" cy="200" r="${r.toFixed(1)}" stroke-width="${r%9<3?1.4:.7}"/>`;$('grooves').innerHTML=g;
+
+/* ---------- tempo estimation (shared by file + live) ---------- */
+const range=()=>$('range').value.split(',').map(Number);
+function acorr(o,maxLag){const n=o.length,a=new Float32Array(maxLag+2);for(let L=1;L<=maxLag+1&&L<n;L++){let s=0;for(let i=0;i+L<n;i++)s+=o[i]*o[i+L];a[L]=s/(n-L)}return a}
+const at=(a,x)=>{const i=Math.floor(x),f=x-i;return i+1<a.length?a[i]*(1-f)+a[i+1]*f:0};
+function comb(a,fps,b,K){const p=fps*60/b;let s=0,w=0;for(let k=1;k<=K;k++){const wk=1/Math.sqrt(k);s+=wk*at(a,k*p);w+=wk}return s/w}
+function estimate(o,fps,lo=50,hi=220){
+  const K=4,a=acorr(o,Math.ceil(fps*60/lo*K)+2);let best=0,bb=0,sc=[];
+  for(let b=lo;b<=hi;b+=.05){const v=comb(a,fps,b,K)*Math.exp(-.5*(Math.log2(b/122)/1.1)**2);sc.push(v);if(v>best){best=v;bb=b}}
+  let fb=bb,fv=0;for(let b=bb-.6;b<=bb+.6;b+=.005){const v=comb(a,fps,b,8);if(v>fv){fv=v;fb=b}}
+  const sorted=sc.slice().sort((x,y)=>x-y),med=sorted[sorted.length>>1]||1e-9;
+  const[rl,rh]=range();let b2=fold(fb);
+  if(b2*2<=rh&&comb(a,fps,b2*2,8)>=.9*comb(a,fps,b2,8))b2*=2;
+  return{bpm:b2,conf:best/med,a}}
+function fold(b){const[lo,hi]=range();while(b<lo)b*=2;while(b>hi)b/=2;return b}
+function onsets(sig,hop){const n=Math.floor(sig.length/hop),e=new Float32Array(n);for(let i=0;i<n;i++){let s=0;for(let j=i*hop,m=j+hop*2;j<m&&j<sig.length;j++)s+=sig[j]*sig[j];e[i]=Math.log(1+1000*s)}
+  const o=new Float32Array(n);for(let i=1;i<n;i++)o[i]=Math.max(0,e[i]-e[i-1]);return o}
+function norm(o){let m=0,s=0;for(const v of o)m+=v;m/=o.length||1;for(const v of o)s+=(v-m)**2;s=Math.sqrt(s/(o.length||1))||1;
+  const r=new Float32Array(o.length),W=25;let acc=0;for(let i=0;i<o.length;i++){acc+=o[i];if(i>=W)acc-=o[i-W];r[i]=Math.max(0,(o[i]-acc/Math.min(i+1,W))/s)}return r}
+
+/* ---------- readout ---------- */
+let cur=null; // {bpm, source, conf}
+function show(b,source,conf){
+  if(!b){$('bpm').textContent='—';return}
+  cur={bpm:b,source,conf};
+  const p=parseFloat($('pitch').value)||0, orig=b/(1+p/100);
+  $('bpm').textContent=orig.toFixed(1);
+  $('src').textContent=p?`${source} · ${b.toFixed(1)} heard at ${p>0?'+':''}${p}%`:source;
+  const c=conf==null?'':conf>3.2?'Strong beat':conf>2?'Fair reading':'Weak — check by tapping';
+  $('meta').innerHTML=(c?`<span class="conf">${c}</span>`:'')+
+    `<button class="chip" data-m=".5">×½ ${(orig/2).toFixed(1)}</button><button class="chip" data-m="2">×2 ${(orig*2).toFixed(1)}</button><button class="chip" data-use>Use ${orig.toFixed(1)} in form</button>`;
+}
+$('meta').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!cur)return;
+  if(t.dataset.m)show(cur.bpm*parseFloat(t.dataset.m),cur.source,cur.conf);
+  else{$('f_bpm').value=$('bpm').textContent;$('f_bpm').focus();$('formh').scrollIntoView({behavior:'smooth'})}});
+$('pitch').addEventListener('input',()=>cur&&show(cur.bpm,cur.source,cur.conf));
+$('range').addEventListener('change',()=>{if(cur&&cur.raw){const raw=cur.raw;show(fold(raw),cur.source,cur.conf);cur.raw=raw}});
+let spins=0;const spin=on=>{spins+=on?1:-1;$('plat').classList.toggle('spin',spins>0)};
+
+/* ---------- file analysis ---------- */
+const prog=(v)=>{$('prog').style.display=v==null?'none':'block';$('prog').firstChild.style.width=(v||0)+'%'};
+async function analyzeFile(file){
+  $('src').textContent='Reading '+file.name.slice(0,40);prog(10);spin(true);$('figw').hidden=$('figcap').hidden=true;
+  try{
+    const ab=await file.arrayBuffer();prog(30);
+    const AC=window.AudioContext||window.webkitAudioContext,ctx=new AC();
+    const buf=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej));ctx.close?.();prog(55);
+    const sr=11025,off=buf.duration>90?15:0,dur=Math.min(buf.duration-off,150);
+    const render=async(type,f)=>{const oc=new OfflineAudioContext(1,Math.ceil(dur*sr),sr),s=oc.createBufferSource();s.buffer=buf;const bq=oc.createBiquadFilter();bq.type=type;bq.frequency.value=f;s.connect(bq).connect(oc.destination);s.start(0,off,dur);return(await oc.startRendering()).getChannelData(0)};
+    const low=await render('lowpass',160);prog(70);const hiS=await render('highpass',1800);prog(82);
+    const hop=110,fps=sr/hop,ol=norm(onsets(low,hop)),oh=norm(onsets(hiS,hop)),o=new Float32Array(ol.length);
+    for(let i=0;i<o.length;i++)o[i]=ol[i]+.6*(oh[i]||0);
+    await new Promise(r=>setTimeout(r,20));
+    const r=estimate(o,fps),b=fold(r.bpm);prog(95);
+    show(b,`${file.name.replace(/\.[^.]+$/,'').slice(0,28)}`,r.conf);cur.raw=r.bpm;
+    drawDrift(o,fps,b);
+  }catch(err){$('src').textContent="Couldn't read that file";$('meta').innerHTML='<span class="conf">Try an MP3, WAV or a phone voice memo.</span>'}
+  prog(null);spin(false);
+}
+function drawDrift(o,fps,B){
+  const win=Math.round(fps*10),hop=Math.round(fps*2.5),pts=[];
+  if(o.length<win*1.5)return;
+  for(let s=0;s+win<=o.length;s+=hop){const seg=o.subarray(s,s+win),a=acorr(seg,Math.ceil(fps*60/(B*.93)*4)+2);let bv=0,bb=B;for(let b=B*.94;b<=B*1.06;b+=.05){const v=comb(a,fps,b,4);if(v>bv){bv=v;bb=b}}pts.push([(s+win/2)/fps,bb])}
+  const sv=$('fig');$('figw').hidden=$('figcap').hidden=false;
+  const draw=()=>{const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;const ys=pts.map(p=>p[1]),mn=Math.min(...ys,B-1),mx=Math.max(...ys,B+1),t1=pts[pts.length-1][0],t0=pts[0][0];
+    const X=t=>36+(W-44)*(t-t0)/((t1-t0)||1),Y=v=>8+(H-30)*(1-(v-mn)/(mx-mn));
+    sv.innerHTML=`<line x1="36" x2="${W-8}" y1="${Y(B)}" y2="${Y(B)}" stroke="#555" stroke-dasharray="3 4"/>
+    <text x="0" y="${Y(mx)+4}" fill="#a09f9a" font-size="12">${mx.toFixed(0)}</text><text x="0" y="${Y(mn)+4}" fill="#a09f9a" font-size="12">${mn.toFixed(0)}</text>
+    <polyline fill="none" stroke="#ff5a36" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>
+    <text x="36" y="${H-4}" fill="#a09f9a" font-size="12">${Math.round(t0)} s</text><text x="${W-8}" y="${H-4}" fill="#a09f9a" font-size="12" text-anchor="end">${Math.round(t1)} s</text>`};
+  window.__dro?.disconnect();const dro=new ResizeObserver(draw);dro.observe(sv);window.__dro=dro;
+}
+$('aud').addEventListener('change',e=>{const f=e.target.files[0];if(f)analyzeFile(f);e.target.value=''});
+const drop=$('drop');['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,()=>drop.classList.remove('over')));
+drop.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)analyzeFile(f)});
+
+/* ---------- tap tempo ---------- */
+let taps=[],tapT;
+function tap(){const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2200)taps=[];taps.push(t);if(taps.length>24)taps.shift();
+  clearTimeout(tapT);if(!$('plat').classList.contains('tapping')){$('plat').classList.add('tapping');spin(true)}
+  tapT=setTimeout(()=>{$('plat').classList.remove('tapping');spin(false)},2300);
+  if(taps.length>1){const b=60000*(taps.length-1)/(taps[taps.length-1]-taps[0]);show(b,`Tapped · ${taps.length} taps`,null)}
+  $('tapinfo').textContent=taps.length<2?'Keep tapping…':taps.length<8?`${taps.length} taps — keep going for accuracy`:`${taps.length} taps — reading is settling`}
+$('tap').addEventListener('click',tap);
+$('tapr').addEventListener('click',()=>{taps=[];$('tapinfo').textContent='Reset. Tap on the kick, or press the space bar.'});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();tap()}});
+
+/* ---------- live listening ---------- */
+let live=null;
+async function startLive(){
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const AC=window.AudioContext||window.webkitAudioContext,ctx=new AC(),src=ctx.createMediaStreamSource(stream);
+    const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=160;const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=1800;
+    const mg=ctx.createChannelMerger(2);src.connect(lp).connect(mg,0,0);src.connect(hp).connect(mg,0,1);
+    const pr=ctx.createScriptProcessor(1024,2,1);mg.connect(pr);pr.connect(ctx.destination);
+    const hop=256,fps=ctx.sampleRate/hop,N=Math.round(fps*10),eL=[],eH=[],hist=[];
+    pr.onaudioprocess=ev=>{const l=ev.inputBuffer.getChannelData(0),h=ev.inputBuffer.getChannelData(1);
+      for(let i=0;i<l.length;i+=hop){let a=0,b=0;for(let j=i;j<i+hop;j++){a+=l[j]*l[j];b+=h[j]*h[j]}eL.push(Math.log(1+1000*a));eH.push(Math.log(1+1000*b))}
+      while(eL.length>N+1){eL.shift();eH.shift()}};
+    const tick=setInterval(()=>{if(eL.length<fps*4)return($('liveinfo').textContent='Listening… give it a few seconds');
+      const d=x=>{const o=new Float32Array(x.length);for(let i=1;i<x.length;i++)o[i]=Math.max(0,x[i]-x[i-1]);return norm(o)};
+      const ol=d(eL),oh=d(eH),o=new Float32Array(ol.length);for(let i=0;i<o.length;i++)o[i]=ol[i]+.6*oh[i];
+      const r=estimate(o,fps);if(r.conf<1.4)return($('liveinfo').textContent='No clear beat yet — turn it up or move closer');
+      hist.push(fold(r.bpm));if(hist.length>6)hist.shift();const m=hist.slice().sort((a,b)=>a-b)[hist.length>>1];
+      show(m,'Listening live',r.conf);cur.raw=m;$('liveinfo').textContent=`Following the beat · ${hist.length} readings`},1000);
+    live={stream,ctx,tick};spin(true);$('live').textContent='Stop listening';
+  }catch(err){$('liveinfo').innerHTML='Microphone isn’t available here. In the Claude viewer pages can’t use the mic, so record a voice memo on your phone and drop it above — or open this app from its own file to listen live.'}
+}
+function stopLive(){if(!live)return;clearInterval(live.tick);live.stream.getTracks().forEach(t=>t.stop());live.ctx.close();live=null;spin(false);$('live').textContent='Start listening';$('liveinfo').textContent='Stopped.'}
+$('live').addEventListener('click',()=>live?stopLive():startLive());
+
+/* ---------- identify from photo ---------- */
+let sample=null,imgBlob=null;
+(async()=>{try{sample=await window.claude?.use('sample')}catch(e){}
+  if(!sample){$('idinfo').textContent='Photo identification works when this page is opened in Claude.';return}
+  try{const l=await sample.limits?.();if(l&&!l.images){$('idinfo').textContent='Image reading isn’t available in this view.';sample=null}}catch(e){}
+  if(imgBlob&&sample)$('idb').disabled=false})();
+function shrink(file){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const s=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(),'image/jpeg',.86)};im.onerror=rej;im.src=URL.createObjectURL(file)})}
+$('img').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  try{imgBlob=await shrink(f)}catch(x){$('idinfo').textContent='Couldn’t open that image.';return}
+  const sh=$('shot');sh.querySelector('img')?.remove();const im=document.createElement('img');im.alt='Your photo';im.src=URL.createObjectURL(imgBlob);sh.appendChild(im);
+  $('idb').disabled=!sample;if(sample)$('idinfo').textContent='Ready — press Identify.'});
+const F=['artist','title','track','bpm','label','cat','year','key','notes'];
+$('idb').addEventListener('click',async()=>{if(!sample||!imgBlob)return;$('idb').disabled=true;$('idinfo').textContent='Reading the label…';
+  const prompt=`You are helping a DJ catalogue their vinyl. The photo shows a record's centre label or its sleeve. Read every piece of visible text (artist, title, record label, catalogue number, side, track list, year) and use your knowledge of releases to identify it.
+Return ONLY a JSON object: {"artist":"","title":"","label":"","catalog":"","year":"","side":"","tracks":[{"position":"A1","title":""}],"confidence":"high|medium|low","notes":"one short sentence on what you read and anything uncertain"}.
+Rules: never invent. If text is unreadable leave the field as an empty string. List tracks only if they are printed in the photo or you are confident of this exact release's track list. Do not guess tempos.`;
+  try{const v=await sample.json(prompt,{images:[imgBlob],modelTier:'default'});
+    const set=(k,x)=>{if(x&&!$('f_'+k).value)$('f_'+k).value=String(x).slice(0,140)};
+    set('artist',v.artist);set('title',v.title);set('label',v.label);set('cat',v.catalog);set('year',v.year);
+    const tr=Array.isArray(v.tracks)?v.tracks.filter(t=>t&&t.title).slice(0,24):[];
+    $('trw').hidden=!tr.length;$('tracks').innerHTML=tr.map(t=>`<button type="button" data-t="${esc(((t.position||'')+' '+t.title).trim())}">${esc(((t.position||'')+' '+t.title).trim())}</button>`).join('');
+    if(!tr.length&&v.side)set('track',v.side);
+    $('idinfo').textContent=`Confidence: ${v.confidence||'unknown'}. ${v.notes||''}`;
+  }catch(err){$('idinfo').textContent=err&&err.code==='rate_limited'?'Too many requests — wait a minute and try again.':err&&err.code==='not_granted'?'Claude access was declined for this page.':'Couldn’t identify it. Try a sharper, straight-on photo of the label.'}
+  $('idb').disabled=false});
+$('tracks').addEventListener('click',e=>{const b=e.target.closest('button');if(b)$('f_track').value=b.dataset.t});
+
+/* ---------- crate storage ---------- */
+let items=[],coll=null,editing=null;
+const LS='bpmcrate.v1';
+const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){return[]}};
+const lsPut=()=>{try{localStorage.setItem(LS,JSON.stringify(items))}catch(e){}};
+function useLocal(msg){coll=null;items=lsGet();$('store').textContent=msg;render()}
+(async()=>{
+  let db=null,uid=null;try{db=await window.claude?.use('db');const u=await window.claude?.use('user');uid=u?await u.id():null}catch(e){}
+  if(!db||!uid)return useLocal('Saved in this browser only.');
+  try{coll=db.collection('data/users/'+uid)}catch(e){return useLocal('Saved in this browser only.')}
+  const timer=setTimeout(()=>{$('store').textContent='Can’t reach your saved crate yet — still trying.'},10000);
+  coll.onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(timer);items=s.docs.map(d=>({...d.data(),id:d.id}));$('store').textContent='Saved to your Claude account — private to you, on any device.';render()},
+    ()=>{clearTimeout(timer);useLocal('Couldn’t reach your account — saving in this browser for now.')});
+})();
+async function put(rec){if(coll){await coll.doc(rec.id).set(rec)}else{const i=items.findIndex(x=>x.id===rec.id);i<0?items.push(rec):items[i]=rec;lsPut();render()}}
+async function del(id){if(coll){await coll.doc(id).delete()}else{items=items.filter(x=>x.id!==id);lsPut();render()}}
+$('form').addEventListener('submit',async e=>{e.preventDefault();
+  const r={};F.forEach(k=>r[k]=$('f_'+k).value.trim().slice(0,200));r.bpm=r.bpm?Math.round(parseFloat(r.bpm)*10)/10:null;
+  if(!r.artist&&!r.title&&!r.track){$('saveinfo').textContent='Add at least an artist, title or track.';return}
+  const old=editing&&items.find(x=>x.id===editing);r.id=editing||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));r.added=old?.added||Date.now();
+  $('save').disabled=true;try{await put(r);$('saveinfo').textContent=editing?'Updated.':'Saved.';clearForm(false)}catch(err){$('saveinfo').textContent=err&&err.code==='quota_exceeded'?'Your crate is full in storage — export and remove some.':'Couldn’t save — try again.'}
+  $('save').disabled=false});
+function clearForm(all=true){F.forEach(k=>{if(k!=='bpm'||all)$('f_'+k).value=''});$('f_bpm').value='';editing=null;$('save').textContent='Save to crate';$('trw').hidden=true;if(all)$('saveinfo').textContent=''}
+$('clear').addEventListener('click',()=>clearForm());
+
+/* ---------- crate view ---------- */
+function view(){const q=$('q').value.toLowerCase().trim(),n=parseFloat($('near').value),s=$('sort').value;
+  let v=items.filter(r=>!q||[r.artist,r.title,r.track,r.label,r.cat,r.notes,r.key].join(' ').toLowerCase().includes(q));
+  if(n>0)v=v.filter(r=>r.bpm&&[1,.5,2].some(m=>Math.abs(r.bpm*m-n)/n<=.06));
+  const by={new:(a,b)=>(b.added||0)-(a.added||0),bpm:(a,b)=>(a.bpm||999)-(b.bpm||999),bpmd:(a,b)=>(b.bpm||0)-(a.bpm||0),artist:(a,b)=>(a.artist||'').localeCompare(b.artist||'')}[s];
+  return v.sort(by)}
+function render(){const v=view(),n=parseFloat($('near').value);$('count').textContent=items.length?`· ${items.length} record${items.length>1?'s':''}`:'';
+  if(!items.length){$('list').innerHTML='<div class="empty">No records yet. Measure one above and press <b>Save to crate</b>.</div>';return}
+  if(!v.length){$('list').innerHTML='<div class="empty">Nothing matches.</div>';return}
+  $('list').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Artist</th><th>Release</th><th>Track</th><th class="b">BPM</th><th>Key</th><th>Label</th><th></th></tr></thead><tbody>${v.map(r=>{
+    const pct=n>0&&r.bpm?(()=>{const m=[1,.5,2].find(m=>Math.abs(r.bpm*m-n)/n<=.06);const d=(n/(r.bpm*m)-1)*100;return ` <span class="small mute">${d>=0?'+':''}${d.toFixed(1)}%</span>`})():'';
+    return`<tr><td><b>${esc(r.artist)}</b></td><td>${esc(r.title)}${r.year?` <span class="mute small">${esc(r.year)}</span>`:''}</td><td>${esc(r.track)}</td><td class="b">${r.bpm!=null&&r.bpm!==''?esc(Number(r.bpm).toFixed(1)):''}${pct}</td><td>${esc(r.key)}</td><td>${esc(r.label)}${r.cat?` <span class="mute small">${esc(r.cat)}</span>`:''}</td><td class="act"><button class="ghost" data-e="${esc(r.id)}">Edit</button> <button class="ghost" data-d="${esc(r.id)}">Delete</button></td></tr>`}).join('')}</tbody></table></div>`+
+    (n>0?`<p class="small mute" style="margin-top:8px">Showing records within ±6% of ${n} (including half and double time). The % is the pitch change needed to match.</p>`:'')}
+['q','near','sort'].forEach(id=>$(id).addEventListener('input',render));
+$('list').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.e){const r=items.find(x=>x.id===b.dataset.e);if(!r)return;F.forEach(k=>$('f_'+k).value=r[k]??'');editing=r.id;$('save').textContent='Update record';$('formh').scrollIntoView({behavior:'smooth'})}
+  if(b.dataset.d){if(b.dataset.arm){try{await del(b.dataset.d)}catch(x){b.textContent='Failed'}}else{b.dataset.arm=1;b.textContent='Confirm?';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Delete'}},3000)}}});
+
+/* ---------- export ---------- */
+$('exp').addEventListener('click',async()=>{if(!items.length)return;
+  const cols=['artist','title','track','bpm','key','label','cat','year','notes'],q=x=>`"${String(x??'').replace(/"/g,'""')}"`;
+  const csv=[cols.join(',')].concat(view().map(r=>cols.map(c=>q(r[c])).join(','))).join('\n');
+  let dl=null;try{dl=await window.claude?.use('downloads')}catch(e){}
+  try{if(dl){await dl.save({filename:'bpm-crate.csv',data:csv});return}}catch(e){}
+  try{await navigator.clipboard.writeText(csv);$('exp').textContent='Copied as CSV'}catch(e){$('exp').textContent='Export unavailable'}
+  setTimeout(()=>$('exp').textContent='Export CSV',2500)});
+render();
+}
+</script>
+</body>
+</html>
